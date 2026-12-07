@@ -2,6 +2,8 @@
 
 A Claude Code mod (plugin) that marks unfamiliar technical terms, jargon, and abbreviations in replies as `term?` with plain-language explanations. It marks up to 3–5 key terms per reply and leaves code blocks and inline code untouched.
 
+![what-is-that hover example](assets/example.png)
+
 ## How It Works
 
 - **Desktop / VS Code (wide view):** Hovering over `term?` reveals a 1-line slim bar (`↳ term — meaning`) below the paragraph.
