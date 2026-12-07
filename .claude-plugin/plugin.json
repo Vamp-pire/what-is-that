@@ -1,0 +1,8 @@
+{
+  "name": "what-is-that",
+  "version": "0.1.0",
+  "description": "Marks terms the reader may not know with ? and shows their meaning on hover",
+  "author": { "name": "Vamp-pire" },
+  "repository": "https://github.com/Vamp-pire/what-is-that",
+  "license": "MIT"
+}

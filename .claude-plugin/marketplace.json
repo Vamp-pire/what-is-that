@@ -1,0 +1,6 @@
+{
+  "name": "what-is-that",
+  "description": "Hover glossary mod for Claude Code",
+  "owner": { "name": "Vamp-pire" },
+  "plugins": [{ "name": "what-is-that", "source": "./" }]
+}
