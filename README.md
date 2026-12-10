@@ -6,8 +6,20 @@ A Claude Code mod (plugin) that marks unfamiliar technical terms, jargon, and ab
 
 ## How It Works
 
-- **Desktop / VS Code (wide view):** Hovering over `term?` reveals a 1-line slim bar (`↳ term — meaning`) below the paragraph.
-- **Terminal / Narrow screens:** When hover is unavailable, meanings are listed under the paragraph (`? term: meaning`).
+- **Desktop / VS Code (wide view):** Hovering over `term?` opens a small pale-orange chip with the meaning right above the term (below it on a reply's first line).
+- **Phone / narrow screens:** Tap `term?` to open its chip; tap again to close it.
+- **Terminal:** Meanings are listed in one dim line under the paragraph (`↳ term meaning · term meaning`).
+
+### Display styles
+
+Switch with the `/wit-style` command (run it with no number to see the current one):
+
+| Style | What it does |
+| --- | --- |
+| `1` | A slim line opens under the paragraph on hover |
+| `2` | A row is kept under the paragraph and the meaning covers it on hover |
+| `3` (default) | A chip floats right above the term; tap to open on touch screens |
+| `4` | The meaning shows in a fixed row above the prompt |
 
 ## Installation
 
