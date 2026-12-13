@@ -1,6 +1,6 @@
 # what-is-that
 
-A Claude Code mod (plugin) that marks unfamiliar technical terms, jargon, and abbreviations in replies as `term?` with plain-language explanations. It marks up to 3–5 key terms per reply and leaves code blocks and inline code untouched.
+A Claude Code mod (plugin) that marks unfamiliar technical terms, jargon, and abbreviations in replies as `term?` with plain-language explanations. It marks only terms this reader likely does not know (usually 0–2 per reply, at most 3), skips everyday words and words the reader has used, and leaves code blocks and inline code untouched.
 
 ![what-is-that hover example](assets/example.png)
 
