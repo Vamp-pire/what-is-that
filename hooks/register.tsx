@@ -60,6 +60,44 @@ function blocks(text: string): string[] {
   return out
 }
 
+/** A term written as `API\` (the model escaped the `|` for a table) loses the backslash. */
+const cleanTerm = (t: string) => t.trim().replace(/\\$/, '').trim()
+
+/** A table row: has a `|` outside any {{term|meaning}} marker. */
+const isRow = (line: string) => line.trim() !== '' && line.replace(ALL_MARKS, 'x').includes('|')
+/** A table's delimiter row, like `| --- | :---: |`. */
+const isDelim = (line: string) => line.includes('|') && line.includes('-') && /^[\s|:-]+$/.test(line)
+
+/**
+ * Splits a block into table and non-table runs. A table is a row followed by a delimiter row,
+ * then every following row. Tables are drawn by Markdown, so the `|` in a marker must not reach it.
+ */
+function splitTables(block: string): { text: string; table: boolean }[] {
+  const lines = block.split('\n')
+  const out: { text: string; table: boolean }[] = []
+  let prose: string[] = []
+  const flush = () => {
+    if (prose.length) out.push({ text: prose.join('\n'), table: false })
+    prose = []
+  }
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] ?? ''
+    const next = lines[i + 1]
+    if (isRow(line) && next !== undefined && isDelim(next)) {
+      flush()
+      const rows = [line, next]
+      i += 2
+      while (i < lines.length && isRow(lines[i] ?? '')) rows.push(lines[i++] ?? '')
+      i--
+      out.push({ text: rows.join('\n'), table: true })
+      continue
+    }
+    prose.push(line)
+  }
+  flush()
+  return out
+}
+
 function inline(text: string): Seg[] {
   const segs: Seg[] = []
   const re = /\*\*([^*]+)\*\*/g
@@ -82,7 +120,7 @@ function parse(line: string): Seg[] {
   while ((m = token.exec(line))) {
     if (m.index > at) segs.push(...inline(line.slice(at, m.index)))
     if (m[2] !== undefined) segs.push({ kind: 'text', text: m[2], code: true })
-    else segs.push({ kind: 'term', term: (m[3] ?? '').trim(), meaning: (m[4] ?? '').trim() })
+    else segs.push({ kind: 'term', term: cleanTerm(m[3] ?? ''), meaning: (m[4] ?? '').trim() })
     at = m.index + m[0].length
   }
   if (at < line.length) segs.push(...inline(line.slice(at)))
@@ -125,7 +163,7 @@ const segText = (s: Seg) => (s.kind === 'text' ? s.text : `${s.term}?`)
 
 function termsOf(text: string): Term[] {
   const out: Term[] = []
-  for (const m of text.matchAll(ALL_MARKS)) out.push({ term: (m[1] ?? '').trim(), meaning: (m[2] ?? '').trim() })
+  for (const m of text.matchAll(ALL_MARKS)) out.push({ term: cleanTerm(m[1] ?? ''), meaning: (m[2] ?? '').trim() })
   return out
 }
 
@@ -192,14 +230,38 @@ export const register: Register = on => {
 
     // Rough row count of every block, to know how much room lies above and below a chip:
     // a chip drawn past the message's edge is cut off.
-    const all = blocks(text)
-    const rowsOf = (b: string) => b.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(width(l) / W)), 0)
+    // A block holding a table and a marker is split, so the table can go to Markdown whole.
+    const isFence = (b: string) => /^\s*(```|~~~)/.test(b)
+    const all = blocks(text).flatMap(b => (!isFence(b) && HAS_MARK.test(b) ? splitTables(b) : [{ text: b, table: false }]))
+    const rowsOf = ({ text: b }: { text: string }) => b.split('\n').reduce((n, l) => n + Math.max(1, Math.ceil(width(l) / W)), 0)
     const blockRows = all.map(rowsOf)
     const sum = (a: number[]) => a.reduce((x, y) => x + y + 1, 0)
 
-    const parts = all.map((block, bi) => {
-      const fenced = /^\s*(```|~~~)/.test(block)
+    const parts = all.map(({ text: block, table }, bi) => {
+      const fenced = isFence(block)
       if (fenced || !HAS_MARK.test(block)) return <Markdown key={`md-${bi}`} text={block} />
+
+      // A table keeps its Markdown layout: the marked terms show as plain words in their cells,
+      // and their meanings sit in one dim line under the table.
+      if (table) {
+        const found = termsOf(block).filter((t, i, a) => a.findIndex(x => x.term === t.term) === i)
+        const plain = block.replace(ALL_MARKS, (_m, term: string) => cleanTerm(term))
+        return (
+          <Box key={`tb-${bi}`} flexDirection="column">
+            <Markdown text={plain} />
+            <Text dimColor size="footnote">
+              {'↳ '}
+              {found.map((t, i) => (
+                <Text key={`tf-${i}`}>
+                  {i > 0 ? ' · ' : ''}
+                  <Text weight="bold">{t.term}</Text>
+                  {` ${t.meaning}`}
+                </Text>
+              ))}
+            </Text>
+          </Box>
+        )
+      }
 
       // Style 3 on a hover surface: each line flows as words in a wrapping row, and each term
       // is its own Box, so its chip is placed against the term itself, not an estimate.
